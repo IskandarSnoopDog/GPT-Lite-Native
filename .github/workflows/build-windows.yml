@@ -1,0 +1,62 @@
+name: Build GPT Lite Portable
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'PORTABLE.txt'
+      - 'src/**'
+      - '.github/workflows/build-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      RUSTFLAGS: '-C target-feature=+crt-static'
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add --toolchain stable x86_64-pc-windows-msvc
+          rustc +stable --version
+          cargo +stable --version
+      - name: Compile release executable
+        shell: pwsh
+        run: |
+          cargo +stable build --release --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Prepare portable files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          $exe = 'target/x86_64-pc-windows-msvc/release/gpt-lite-native.exe'
+          if (!(Test-Path $exe)) { throw 'Release executable not found' }
+          Copy-Item $exe 'dist/GPT-Lite.exe'
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path 'dist/GPT-Lite.exe').Path)
+          if ($bytes.Length -lt 64 -or $bytes[0] -ne 77 -or $bytes[1] -ne 90) { throw 'Invalid Windows executable' }
+          $pe = [BitConverter]::ToInt32($bytes, 60)
+          if ($pe -lt 64 -or $pe -gt ($bytes.Length - 6) -or [BitConverter]::ToUInt32($bytes, $pe) -ne 0x4550 -or [BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x8664) { throw 'Expected a Windows x64 PE executable' }
+          $hash = (Get-FileHash 'dist/GPT-Lite.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  GPT-Lite.exe" | Set-Content 'dist/SHA256.txt' -Encoding ascii
+          Copy-Item 'PORTABLE.txt' 'dist/README.txt'
+          Copy-Item 'Cargo.lock' 'dist/Cargo.lock'
+          Write-Host "SHA256: $hash"
+      - name: Upload portable application
+        uses: actions/upload-artifact@v4
+        with:
+          name: GPT-Lite-Portable-Windows-x64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
