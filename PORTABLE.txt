@@ -1,0 +1,25 @@
+GPT Lite Native - Windows x64
+
+1. Extract all files to any folder.
+2. Run GPT-Lite.exe. No installation of Rust, Cargo, Visual Studio, WinGet,
+   .NET, Electron or WebView2 should be necessary on Windows 11 x64.
+3. Select Continue with ChatGPT. Complete official OpenAI authorization
+   in the default web browser. Return to the native app.
+4. Select an available model, type a message, press Send or Ctrl+Enter.
+
+No API key is required. The app sends eligible requests to the official
+OpenAI Responses API using OAuth. The browser is only used for sign-in.
+Plan usage requires account eligibility, consent and workspace permission.
+This does not sync chatgpt.com history or Memory. Chats are held in RAM.
+Account credentials are protected by Windows DPAPI and stored under
+%LOCALAPPDATA%\GPTLiteNative, not alongside the exe. The app needs a working
+Windows graphics driver for its OpenGL GUI. Moving the executable is fine;
+the saved credentials are local to the original Windows user/computer.
+
+This is an unofficial, unsigned local application. The SHA256.txt file is
+for integrity checking; it does not prove publisher identity. Only use a
+binary you built from a trusted source. Do not turn off security software.
+The CI job checks compilation and x64 PE format, not live login or graphics.
+
+Sign out in Account, and manage consent at https://chatgpt.com/settings/usage.
+Do not upload the local credential file to GitHub or share it with anyone.
